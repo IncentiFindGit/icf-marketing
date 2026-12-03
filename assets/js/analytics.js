@@ -2,6 +2,9 @@
 // visitor accepts the cookie notice. Same consent cookie and values as the app
 // (icf_cookie_consent=accepted|declined); cookies are per host, so the app asks
 // again on its own host. Until Accept nothing is fetched and nothing is stored.
+// PostHog keeps its state in this origin's localStorage only, never a cookie: the
+// app's PostHog cookie sits on the parent domain and carries the app's own landing
+// URLs (reset and share tokens), so the site must neither read nor write it.
 (function () {
     var SITE = 'incentifind';
     var APP_HOST = 'app.incentifind.com';
@@ -20,6 +23,10 @@
         return match ? match[1] : null;
     }
 
+    function consentGiven() {
+        return storedConsent() === 'accepted';
+    }
+
     function rememberConsent(value) {
         document.cookie = CONSENT_COOKIE + '=' + value + '; path=/; expires=Fri, 31 Dec 9999 23:59:59 GMT; SameSite=Lax' +
             (location.protocol === 'https:' ? '; Secure' : '');
@@ -35,8 +42,21 @@
         return url.origin + url.pathname + (query ? '?' + query : '');
     }
 
-    function scrubEvent(event) {
+    // Consent withdrawn in another tab: stop capturing here and drop what PostHog stored.
+    function stopAnalytics() {
+        var posthog = window.posthog;
+        if (posthog && posthog.__loaded && !posthog.has_opted_out_capturing()) posthog.opt_out_capturing();
+        [localStorage, sessionStorage].forEach(function (store) {
+            Object.keys(store).forEach(function (key) { if (key.indexOf('ph_' + POSTHOG_KEY) === 0) store.removeItem(key); });
+        });
+    }
+
+    function beforeSend(event) {
         if (!event) return event;
+        if (!consentGiven()) {
+            setTimeout(stopAnalytics, 0);
+            return null;
+        }
         [event.properties, event.$set, event.$set_once].forEach(function (props) {
             if (!props) return;
             Object.keys(props).forEach(function (key) {
@@ -48,7 +68,7 @@
 
     // Re-reads the cookie rather than trusting the caller: a browser that refused the Accept write stored no consent.
     function startAnalytics() {
-        if (started || storedConsent() !== 'accepted') return;
+        if (started || !consentGiven()) return;
         started = true;
         var script = document.createElement('script');
         script.src = POSTHOG_SRC;
@@ -56,8 +76,13 @@
         script.crossOrigin = 'anonymous';
         script.async = true;
         script.onload = function () {
+            if (!consentGiven()) return;
             window.posthog.init(POSTHOG_KEY, {
                 api_host: POSTHOG_HOST,
+                persistence: 'localStorage',
+                cross_subdomain_cookie: false,
+                consent_persistence_name: 'icf_posthog_opt_out',
+                opt_out_persistence_by_default: true,
                 capture_pageview: true,
                 capture_pageleave: false,
                 // Pageviews and the CTA event below only: nothing reads the page, so no form field can be sent.
@@ -73,7 +98,7 @@
                 disable_external_dependency_loading: true,
                 mask_all_text: true,
                 mask_all_element_attributes: true,
-                before_send: scrubEvent
+                before_send: beforeSend
             });
         };
         document.head.appendChild(script);
@@ -88,6 +113,7 @@
         var link = event.target.closest && event.target.closest('a[href]');
         var posthog = window.posthog;
         if (!link || link.hostname !== APP_HOST || !posthog || !posthog.__loaded) return;
+        if (!consentGiven()) return stopAnalytics();
         posthog.capture('marketing_cta_click', {
             site: SITE,
             page: location.pathname,
