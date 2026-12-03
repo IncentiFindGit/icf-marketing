@@ -16,6 +16,7 @@
     var POSTHOG_SRC = 'https://cdn.jsdelivr.net/npm/posthog-js@1.395.0/dist/array.no-external.js';
     var POSTHOG_SRI = 'sha384-Sn4q20zrdZDHuILpZWWz7ZiKHX9Otf3vpuyWL8gOD6r+x/bFr+vOt67AzGjKWZcV';
 
+    var PERSISTENCE_NAME = 'icf_marketing';
     var started = false;
 
     function storedConsent() {
@@ -47,8 +48,23 @@
         var posthog = window.posthog;
         if (posthog && posthog.__loaded && !posthog.has_opted_out_capturing()) posthog.opt_out_capturing();
         [localStorage, sessionStorage].forEach(function (store) {
-            Object.keys(store).forEach(function (key) { if (key.indexOf('ph_' + POSTHOG_KEY) === 0) store.removeItem(key); });
+            Object.keys(store).forEach(function (key) { if (key.indexOf('ph_' + PERSISTENCE_NAME) === 0) store.removeItem(key); });
         });
+    }
+
+    // Without working localStorage and sessionStorage, posthog-js falls back to a cookie,
+    // which is where the app's PostHog state lives: no analytics on such a page.
+    function storageWorks() {
+        try {
+            return [localStorage, sessionStorage].every(function (store) {
+                store.setItem('icf_storage_probe', '1');
+                var ok = store.getItem('icf_storage_probe') === '1';
+                store.removeItem('icf_storage_probe');
+                return ok;
+            });
+        } catch (e) {
+            return false;
+        }
     }
 
     function beforeSend(event) {
@@ -68,7 +84,7 @@
 
     // Re-reads the cookie rather than trusting the caller: a browser that refused the Accept write stored no consent.
     function startAnalytics() {
-        if (started || !consentGiven()) return;
+        if (started || !consentGiven() || !storageWorks()) return;
         started = true;
         var script = document.createElement('script');
         script.src = POSTHOG_SRC;
@@ -77,13 +93,16 @@
         script.async = true;
         script.onload = function () {
             if (!consentGiven()) return;
-            window.posthog.init(POSTHOG_KEY, {
+            var posthog = window.posthog;
+            posthog.init(POSTHOG_KEY, {
                 api_host: POSTHOG_HOST,
                 persistence: 'localStorage',
+                persistence_name: PERSISTENCE_NAME,
                 cross_subdomain_cookie: false,
                 consent_persistence_name: 'icf_posthog_opt_out',
                 opt_out_persistence_by_default: true,
-                capture_pageview: true,
+                // Sent below, after opt-in: an opt-out left by an earlier Reject would swallow the automatic one.
+                capture_pageview: false,
                 capture_pageleave: false,
                 // Pageviews and the CTA event below only: nothing reads the page, so no form field can be sent.
                 autocapture: false,
@@ -100,6 +119,8 @@
                 mask_all_element_attributes: true,
                 before_send: beforeSend
             });
+            posthog.opt_in_capturing({ captureEventName: false });
+            posthog.capture('$pageview');
         };
         document.head.appendChild(script);
     }
