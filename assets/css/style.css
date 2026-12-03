@@ -863,7 +863,7 @@ footer::before {
   background: linear-gradient(105deg, rgba(255,255,255,0.9) 38%, rgba(255,255,255,0.25) 100%);
 }
 .page-hero-commercial { background-image: url('../img/commercial-bg.png'); }
-.page-hero-homeowner { background-image: url('../img/homeowner-bg.png'); }
+.page-hero-homeowner { background-image: url('../img/homeowner-bg.webp'); }
 .page-hero-inner {
   max-width: var(--container-max);
   margin: 0 auto;
