@@ -3,7 +3,8 @@
 // 2026-11-25 00:00 through 2026-11-30 23:59:59 America/Chicago, which is CST
 // (-06:00) for the whole window, so the viewer's own time zone never moves it.
 (function () {
-    var CTA_URL = 'https://app.incentifind.com/register';
+    var CAMPAIGN = location.pathname.replace(/(^\/|\/?(index)?(\.html)?$)/g, '').replace(/\//g, '-') || 'home';
+    var CTA_URL = 'https://app.incentifind.com/register?utm_source=incentifind&utm_medium=website&utm_campaign=' + CAMPAIGN;
     var STARTS = Date.parse('2026-11-25T00:00:00-06:00');
     var ENDS_BEFORE = Date.parse('2026-12-01T00:00:00-06:00');
     var MAX_TIMER_MS = 24 * 60 * 60 * 1000;
