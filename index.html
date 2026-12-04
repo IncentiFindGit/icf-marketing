@@ -129,10 +129,21 @@
 
         <div class="hero-card">
             <h2>Run a free search for green building incentives</h2>
-            <p class="hero-card-sub">Create a free account and find incentives in seconds.</p>
-            <div class="hero-buttons">
-                <a href="https://app.incentifind.com/register?utm_source=incentifind&amp;utm_medium=website&amp;utm_campaign=home" class="btn-primary">Create Free Account</a>
-            </div>
+            <p class="hero-card-sub">Enter a property address to see the incentive programs there. The summary is free.</p>
+            <form class="address-box" id="addressBox" action="https://app.incentivenav.com/start" method="get">
+                <fieldset class="address-type">
+                    <legend class="sr-only">Property type</legend>
+                    <input type="radio" id="heroTypeCommercial" name="type" value="commercial" checked /><label for="heroTypeCommercial">Commercial</label>
+                    <input type="radio" id="heroTypeHome" name="type" value="residential" /><label for="heroTypeHome">Home</label>
+                </fieldset>
+                <label class="address-label" for="heroAddress">Property address</label>
+                <input class="address-input" id="heroAddress" type="text" autocomplete="street-address" placeholder="Street address, city, state" />
+                <input type="hidden" name="utm_source" value="incentifind" />
+                <input type="hidden" name="utm_medium" value="website" />
+                <input type="hidden" name="utm_campaign" value="home" />
+                <button type="submit" class="btn-primary">Find Incentives</button>
+            </form>
+            <a class="hero-card-alt" href="https://app.incentifind.com/register?utm_source=incentifind&amp;utm_medium=website&amp;utm_campaign=home">Or create a free account</a>
             <p class="hero-card-hint">500+ programs across all 50 states</p>
         </div>
     </div>
@@ -408,6 +419,18 @@ const observer = new IntersectionObserver((entries) => {
     });
 }, { threshold: 0.1 });
 document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+// The address rides the fragment only (icf-platform#6704): it never reaches a server, a Referer or analytics.
+// The input has no name, so even a submit without this script cannot put it in the query string.
+const addressBox = document.getElementById('addressBox');
+addressBox.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('heroAddress');
+    const address = input.value.trim();
+    if (!address) { input.focus(); return; }
+    const query = new URLSearchParams(new FormData(addressBox)).toString();
+    window.location.assign(`${addressBox.action}?${query}#${new URLSearchParams({ address })}`);
+});
 </script>
 
 <script src="assets/js/black-friday.js"></script>
