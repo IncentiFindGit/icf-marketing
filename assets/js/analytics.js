@@ -120,7 +120,7 @@
                 before_send: beforeSend
             });
             posthog.opt_in_capturing({ captureEventName: false });
-            posthog.capture('$pageview');
+            posthog.capture('$pageview', undefined, { send_instantly: true });
         };
         document.head.appendChild(script);
     }
