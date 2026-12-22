@@ -1349,6 +1349,28 @@ details .faq-answer {
   .footer-stats { display: grid; grid-template-columns: 1fr 1fr; }
 }
 
+/* === MOVED LINE (under the header: home, commercial, homeowner, pricing) === */
+.moved-line {
+  display: block;
+  padding: 0.625rem 0.5rem;
+  background: var(--light-blue);
+  color: var(--corporate-green);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.moved-line[hidden] { display: none; }
+.moved-line:hover { color: var(--primary-green); text-decoration-thickness: 2px; }
+.moved-line:focus-visible { outline: 3px solid var(--primary-green); outline-offset: -3px; }
+/* Where it fits on one row it sits in the hero's empty top padding, so nothing below moves. */
+@media (min-width: 22.5rem) {
+  .moved-line { position: absolute; left: 0; right: 0; z-index: 2; }
+}
+
 /* === BLACK FRIDAY PROMO (rendered by assets/js/black-friday.js) === */
 .bf-banner {
   display: flex;
